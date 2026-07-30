@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Compass / guide icon -->
+    <path
+        android:fillColor="#4CAF50"
+        android:pathData="M54,20 C36,20 22,34 22,52 C22,70 36,84 54,84 C72,84 86,70 86,52 C86,34 72,20 54,20Z"/>
+    <path
+        android:fillColor="#1A1A2E"
+        android:pathData="M54,28 C40,28 30,38 30,52 C30,66 40,76 54,76 C68,76 78,66 78,52 C78,38 68,28 54,28Z"/>
+    <!-- Arrow pointer -->
+    <path
+        android:fillColor="#4CAF50"
+        android:pathData="M54,34 L60,48 L54,44 L48,48 Z"/>
+    <path
+        android:fillColor="#03DAC5"
+        android:pathData="M54,70 L48,56 L54,60 L60,56 Z"/>
+</vector>

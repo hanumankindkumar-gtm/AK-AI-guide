@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AK Guide</string>
+    <string name="accessibility_service_description">AK Guide watches your screen and highlights where to tap next to complete any task across any app.</string>
+    <string name="goal_hint">What do you want to do?</string>
+    <string name="btn_start">Start Guide</string>
+    <string name="btn_stop">Stop Guide</string>
+    <string name="overlay_channel_name">AK Guide Overlay</string>
+    <string name="overlay_channel_description">Shows the current step instruction</string>
+    <string name="notification_title">AK Guide Active</string>
+    <string name="notification_text">Tap to see current step</string>
+    <string name="permission_overlay">Overlay permission is required to draw highlights on screen</string>
+    <string name="permission_accessibility">Accessibility permission is required to read screen content</string>
+    <string name="dismiss">Dismiss</string>
+    <string name="next_step">Next</string>
+    <string name="status_idle">Idle</string>
+    <string name="status_running">Running</string>
+    <string name="status_error">Error</string>
+</resources>

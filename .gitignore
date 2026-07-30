@@ -1,0 +1,43 @@
+# Built application files
+*.apk
+*.ap_
+*.aab
+
+# Files for the ART/Dalvik VM
+*.dex
+
+# Java class files
+*.class
+
+# Generated files
+bin/
+gen/
+out/
+
+# Gradle files
+.gradle/
+build/
+app/build/
+
+# Local configuration overrides (contains auth tokens - copy from ApiConfig.kt.template)
+# Uncomment the next line to keep your bridge URL and token private:
+# app/src/main/java/com/akguide/app/ApiConfig.kt
+
+# Android Studio
+.idea/
+*.iml
+.local/
+
+# NDK
+obj/
+
+# Keystore files (keep out of version control)
+*.jks
+*.keystore
+
+# Log files
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
