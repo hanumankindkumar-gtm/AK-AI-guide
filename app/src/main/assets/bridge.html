@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AK Guide Bridge</title>
+    <script src="https://js.puter.com/v2/"></script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #1a1a2e;
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+        .status {
+            text-align: center;
+            padding: 20px;
+            border-radius: 16px;
+            background: #16213e;
+            max-width: 400px;
+        }
+        .status h1 { margin: 0 0 10px; font-size: 24px; color: #4CAF50; }
+        .status p { margin: 0; color: #aaa; font-size: 14px; }
+        #log {
+            margin-top: 20px;
+            width: 100%;
+            max-width: 400px;
+            max-height: 200px;
+            overflow-y: auto;
+            font-size: 12px;
+            color: #888;
+            background: #0f0f23;
+            padding: 12px;
+            border-radius: 8px;
+            font-family: monospace;
+        }
+        .error { color: #f44336; }
+        .success { color: #4CAF50; }
+    </style>
+</head>
+<body>
+    <div class="status">
+        <h1>AK Guide Bridge</h1>
+        <p id="statusText">Initializing...</p>
+    </div>
+    <div id="log"></div>
+
+    <script>
+        // ── Logging ──────────────────────────────────────────────
+        const logEl = document.getElementById('log');
+        const statusEl = document.getElementById('statusText');
+
+        function log(msg, type = 'info') {
+            const line = document.createElement('div');
+            line.className = type;
+            line.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+            logEl.appendChild(line);
+            logEl.scrollTop = logEl.scrollHeight;
+            console.log(msg);
+        }
+
+        // ── Auth Check ──────────────────────────────────────────
+        async function ensureAuth() {
+            // Check if a token was already injected by the Android app
+            try {
+                const user = await puter.auth.getUser();
+                if (user && user.username) {
+                    statusEl.textContent = `Signed in as ${user.username}`;
+                    log(`Authenticated as ${user.username}`, 'success');
+                    return true;
+                }
+            } catch (e) {
+                log('Token not yet set, checking for injected token...', 'info');
+            }
+
+            // Try to use the token injected by the Android app
+            // (the app calls puter.auth.setToken() after page load)
+            try {
+                // Wait a moment for the token to be injected
+                await new Promise(resolve => setTimeout(resolve, 1500));
+                const user = await puter.auth.getUser();
+                if (user && user.username) {
+                    statusEl.textContent = `Signed in as ${user.username}`;
+                    log(`Authenticated as ${user.username}`, 'success');
+                    return true;
+                }
+            } catch (e) {
+                log('Injected token not working, trying interactive sign-in...', 'info');
+            }
+
+            // Fallback: interactive sign-in (for when loaded in a browser)
+            try {
+                await puter.auth.signIn();
+                const user = await puter.auth.getUser();
+                statusEl.textContent = `Signed in as ${user.username}`;
+                log(`Signed in as ${user.username}`, 'success');
+                return true;
+            } catch (e) {
+                statusEl.textContent = 'Sign-in required';
+                log(`Auth failed: ${e.message}`, 'error');
+                return false;
+            }
+        }
+
+        // ── AI Call ─────────────────────────────────────────────
+        async function getStep(goal, screenContext, history) {
+            const prompt = `You are AK Guide, an on-screen assistant that tells users exactly where to tap next.
+
+Goal: ${goal}
+Current screen (accessibility node tree): ${screenContext}
+Steps completed so far: ${JSON.stringify(history)}
+
+Analyze the screen and determine the next step. Respond ONLY with valid JSON, no markdown, no code fences, no explanation:
+{
+  "instruction": "Short human-readable instruction like 'Tap the Wi-Fi icon'",
+  "target_x": 540,
+  "target_y": 1200,
+  "target_bounds": [480, 1150, 600, 1250],
+  "done": false
+}
+
+Rules:
+- target_x and target_y should be the center of the element to tap
+- target_bounds should be [left, top, right, bottom] of the target element
+- Set done to true only when the goal is fully completed
+- If the goal is already completed, set done to true and instruction to "Task complete!"
+- Be precise with coordinates based on the screen context
+- If you can't find the target, set target_x and target_y to 0`;
+
+            try {
+                log(`Sending request for goal: ${goal.substring(0, 50)}...`);
+                const res = await puter.ai.chat(prompt, { model: "claude-sonnet-4-6" });
+
+                let content = '';
+                if (typeof res === 'string') {
+                    content = res;
+                } else if (res?.message?.content) {
+                    content = res.message.content;
+                } else if (res?.text) {
+                    content = res.text;
+                } else {
+                    content = JSON.stringify(res);
+                }
+
+                log(`Response received: ${content.substring(0, 100)}...`, 'success');
+
+                // Send back to Android via JavascriptInterface
+                if (typeof AndroidBridge !== 'undefined') {
+                    AndroidBridge.onGuideStepResponse(content);
+                } else {
+                    // Fallback: postMessage (for iframe or testing)
+                    window.parent.postMessage({ type: 'guide_step', data: content }, '*');
+                }
+            } catch (e) {
+                log(`AI call failed: ${e.message}`, 'error');
+                if (typeof AndroidBridge !== 'undefined') {
+                    AndroidBridge.onBridgeError(e.message);
+                } else {
+                    window.parent.postMessage({ type: 'guide_error', data: e.message }, '*');
+                }
+            }
+        }
+
+        // ── Called from Android via evaluateJavascript ──────────
+        function getStepFromAndroid(goal, screenContext, history) {
+            // history comes as a JSON string
+            let parsedHistory = [];
+            try {
+                parsedHistory = JSON.parse(history);
+            } catch (e) {
+                parsedHistory = [];
+            }
+            getStep(goal, screenContext, parsedHistory);
+        }
+
+        // ── Message listener (for iframe/postMessage mode) ─────
+        window.addEventListener('message', (e) => {
+            if (e.data?.type === 'guide_request') {
+                getStep(e.data.goal, e.data.screenContext, e.data.history || []);
+            }
+        });
+
+        // ── Initialize ──────────────────────────────────────────
+        (async () => {
+            log('Bridge initializing...');
+            const authed = await ensureAuth();
+            if (authed) {
+                log('Bridge ready!', 'success');
+                statusEl.textContent = 'Ready — waiting for guide requests';
+            } else {
+                log('Waiting for authentication...', 'error');
+                statusEl.textContent = 'Please sign in to Puter';
+            }
+        })();
+    </script>
+</body>
+</html>
