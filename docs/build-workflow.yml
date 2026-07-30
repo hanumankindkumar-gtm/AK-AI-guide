@@ -1,3 +1,13 @@
+# ─── GitHub Actions Workflow ───
+# Copy this file to .github/workflows/build.yml on your repo
+# (The GitHub App doesn't have permission to create workflow files)
+#
+# Steps:
+#   1. Go to your repo on GitHub
+#   2. Create new file: .github/workflows/build.yml
+#   3. Paste the content below
+#   4. Commit — this will trigger the build automatically
+
 name: Build Debug APK
 
 on:
